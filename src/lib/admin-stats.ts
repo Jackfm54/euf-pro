@@ -7,18 +7,28 @@ export function planFor(ent: Entitlement | undefined, now = Date.now()) {
   if (!ent || !activeEntitlement(ent.status, ent.valid_until, now)) {
     return { tier: "gratis", period: null, price: 0 as number | null, activeValue: 0, monthlyValue: 0, validUntil: ent?.valid_until ?? null };
   }
-  const tier = PLAN_TIERS.find(p => p.id === ent.tier);
-  if (!tier || tier.id === "gratuit") {
-    return { tier: "legacy", period: ent.plan, price: null, activeValue: 0, monthlyValue: 0, validUntil: ent.valid_until };
-  }
+  const tier = PLAN_TIERS.find((plan) => plan.id === ent.tier);
+  if (!tier || tier.id === "gratuit") return { tier: "legacy", period: ent.plan, price: null, activeValue: 0, monthlyValue: 0, validUntil: ent.valid_until };
   const activeValue = tier.price ?? 0;
-  const monthlyValue =
-    tier.id === "etudiant" && ent.status === "active"
-      ? tier.price
-      : tier.id === "sprint"
-        ? Math.round((tier.price / 2) * 100) / 100
-        : 0;
+  const monthlyValue = tier.period === "monthly" && ent.status === "active"
+    ? tier.price
+    : tier.id === "sprint"
+      ? Math.round((tier.price / 2) * 100) / 100
+      : 0;
   return { tier: tier.id, period: tier.period, price: tier.price, activeValue, monthlyValue, validUntil: ent.valid_until };
+}
+
+/** Combina la suscripción mensual con todos los Sprint vigentes sin reemplazar ninguno. */
+export function planWithSprints(ent: Entitlement | undefined, sprints: Entitlement[], now = Date.now()) {
+  const monthly = planFor(ent, now);
+  const activeSprints = sprints.filter((pass) => activeEntitlement(pass.status, pass.valid_until, now));
+  if (activeSprints.length === 0) return monthly;
+  const sprintActiveValue = activeSprints.length * 50;
+  const sprintMonthlyValue = activeSprints.length * 25;
+  if (monthly.tier === "gratis") {
+    return { ...planFor(activeSprints[0], now), activeValue: sprintActiveValue, monthlyValue: sprintMonthlyValue };
+  }
+  return { ...monthly, activeValue: monthly.activeValue + sprintActiveValue, monthlyValue: monthly.monthlyValue + sprintMonthlyValue };
 }
 
 /** Serie diaria de los últimos `days` días (UTC) para la gráfica de uso. */

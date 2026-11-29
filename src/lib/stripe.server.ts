@@ -1,8 +1,8 @@
+import { isMonthlyTier, type MonthlyTier, type PaidTier } from "./plans";
+
 const STRIPE_API = "https://api.stripe.com/v1";
 const DAY_MS = 86_400_000;
 const WEBHOOK_TOLERANCE_SECONDS = 300;
-
-export type PaidTier = "etudiant" | "sprint";
 
 export type StripeCheckoutPayload = {
   id: string;
@@ -24,10 +24,15 @@ export type StripeSubscriptionPayload = {
   metadata?: Record<string, string | undefined> | null;
 };
 
+type StripeSubscriptionItemPayload = StripeSubscriptionPayload & {
+  items?: { data?: Array<{ id?: string }> };
+};
+
 export function isStripeConfigured(env: Record<string, string | undefined> = process.env): boolean {
   return Boolean(
     env["STRIPE_SECRET_KEY"]?.trim() &&
       env["STRIPE_PRICE_ETUDIANT"]?.trim() &&
+      env["STRIPE_PRICE_SILVER"]?.trim() &&
       env["STRIPE_PRICE_SPRINT"]?.trim(),
   );
 }
@@ -45,11 +50,19 @@ export function resolveAppOrigin(
     throw new Error("Invalid application URL");
   }
   const isHttps = parsed.protocol === "https:";
-  const isLocal =
-    parsed.protocol === "http:" &&
-    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  const isLocal = parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
   if (!isHttps && !isLocal) throw new Error("Application URL must use HTTPS");
   return parsed.origin;
+}
+
+export function monthlyTierFromPriceId(
+  priceId: string | null | undefined,
+  env: Record<string, string | undefined> = process.env,
+): MonthlyTier | null {
+  if (!priceId) return null;
+  if (priceId === env["STRIPE_PRICE_ETUDIANT"]?.trim()) return "etudiant";
+  if (priceId === env["STRIPE_PRICE_SILVER"]?.trim()) return "silver";
+  return null;
 }
 
 function idOf(value: string | { id: string } | null | undefined): string | null {
@@ -60,9 +73,7 @@ function idOf(value: string | { id: string } | null | undefined): string | null 
 function timingSafeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length || a.length === 0) return false;
   let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
@@ -84,9 +95,7 @@ export async function verifyStripeSignature(
     if (key === "t") {
       const n = Number(val);
       if (Number.isInteger(n) && n > 0) timestamp = n;
-    } else if (key === "v1" && val) {
-      signatures.push(val);
-    }
+    } else if (key === "v1" && val) signatures.push(val);
   }
   if (!timestamp || signatures.length === 0) return false;
   if (Math.abs(nowSec - timestamp) > WEBHOOK_TOLERANCE_SECONDS) return false;
@@ -100,36 +109,41 @@ export async function verifyStripeSignature(
     ["sign"],
   );
   const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(`${timestamp}.${rawBody}`));
-  const expected = Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  const expected = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
   return signatures.some((sig) => timingSafeEqualHex(sig.toLowerCase(), expected));
+}
+
+export function sprintPassFromCheckout(session: StripeCheckoutPayload, nowMs = Date.now()) {
+  const userId = session.metadata?.["user_id"] || session.client_reference_id || null;
+  if (!userId || session.metadata?.["tier"] !== "sprint" || session.payment_status !== "paid") return null;
+  return {
+    user_id: userId,
+    period_start: new Date(nowMs).toISOString(),
+    valid_until: new Date(nowMs + 60 * DAY_MS).toISOString(),
+    quota: 120,
+    stripe_checkout_session_id: session.id,
+    updated_at: new Date(nowMs).toISOString(),
+  };
 }
 
 export function entitlementFromCheckout(session: StripeCheckoutPayload, nowMs = Date.now()) {
   const userId = session.metadata?.["user_id"] || session.client_reference_id || null;
   const tier = session.metadata?.["tier"];
-  if (!userId || (tier !== "etudiant" && tier !== "sprint")) return null;
-  if (tier === "sprint" && session.payment_status !== "paid") return null;
-  if (tier === "etudiant" && session.payment_status !== "paid" && session.mode !== "subscription") {
-    return null;
-  }
+  if (!userId || !tier || !isMonthlyTier(tier)) return null;
+  if (session.payment_status !== "paid" && session.mode !== "subscription") return null;
 
   const nowIso = new Date(nowMs).toISOString();
-  const days = tier === "sprint" ? 60 : 31;
-  const validUntil = new Date(nowMs + days * DAY_MS).toISOString();
-
   return {
     user_id: userId,
-    plan: tier === "sprint" ? ("one_time" as const) : ("monthly" as const),
+    plan: "monthly" as const,
     tier,
     status: "active" as const,
     period_start: nowIso,
-    valid_until: validUntil,
+    valid_until: new Date(nowMs + 31 * DAY_MS).toISOString(),
     ai_denial_reason: null,
     updated_at: nowIso,
     stripe_customer_id: idOf(session.customer),
-    stripe_subscription_id: tier === "etudiant" ? idOf(session.subscription) : null,
+    stripe_subscription_id: idOf(session.subscription),
     stripe_checkout_session_id: session.id,
   };
 }
@@ -143,9 +157,7 @@ export function entitlementFromSubscription(sub: StripeSubscriptionPayload, nowM
   let status: "active" | "cancelled" | "inactive" = "inactive";
   if (rawStatus === "active" || rawStatus === "trialing") {
     status = sub.cancel_at_period_end ? "cancelled" : "active";
-  } else if (rawStatus === "canceled") {
-    status = periodEndMs > nowMs ? "cancelled" : "inactive";
-  }
+  } else if (rawStatus === "canceled") status = periodEndMs > nowMs ? "cancelled" : "inactive";
 
   return {
     status,
@@ -162,27 +174,15 @@ async function stripeRequest<T>(
 ): Promise<T> {
   const secretKey = process.env["STRIPE_SECRET_KEY"]?.trim();
   if (!secretKey) throw new Error("Stripe not configured");
-
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${secretKey}`,
-  };
+  const headers: Record<string, string> = { Authorization: `Bearer ${secretKey}` };
   let body: string | undefined;
   if (params && method === "POST") {
     headers["Content-Type"] = "application/x-www-form-urlencoded";
     body = new URLSearchParams(params).toString();
   }
-
-  const response = await fetch(`${STRIPE_API}${path}`, {
-    method,
-    headers,
-    ...(body ? { body } : {}),
-  });
-  const payload = (await response.json().catch(() => ({}))) as {
-    error?: { message?: string };
-  } & T;
-  if (!response.ok) {
-    throw new Error(payload.error?.message || `Stripe error (${response.status})`);
-  }
+  const response = await fetch(`${STRIPE_API}${path}`, { method, headers, ...(body ? { body } : {}) });
+  const payload = (await response.json().catch(() => ({}))) as { error?: { message?: string } } & T;
+  if (!response.ok) throw new Error(payload.error?.message || `Stripe error (${response.status})`);
   return payload;
 }
 
@@ -193,14 +193,15 @@ export async function createCheckoutSession(input: {
   origin: string;
   customerId?: string | null;
 }): Promise<{ id: string; url: string }> {
-  const priceId =
-    input.tier === "etudiant"
-      ? process.env["STRIPE_PRICE_ETUDIANT"]?.trim()
+  const priceId = input.tier === "etudiant"
+    ? process.env["STRIPE_PRICE_ETUDIANT"]?.trim()
+    : input.tier === "silver"
+      ? process.env["STRIPE_PRICE_SILVER"]?.trim()
       : process.env["STRIPE_PRICE_SPRINT"]?.trim();
   if (!priceId) throw new Error("Stripe price not configured");
-
+  const monthly = isMonthlyTier(input.tier);
   const params: Record<string, string> = {
-    mode: input.tier === "etudiant" ? "subscription" : "payment",
+    mode: monthly ? "subscription" : "payment",
     "line_items[0][price]": priceId,
     "line_items[0][quantity]": "1",
     client_reference_id: input.userId,
@@ -210,35 +211,36 @@ export async function createCheckoutSession(input: {
     success_url: `${input.origin}/planes?pago=exito&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${input.origin}/planes?pago=cancelado`,
   };
-
-  if (input.tier === "etudiant") {
+  if (monthly) {
     params["subscription_data[metadata][user_id]"] = input.userId;
     params["subscription_data[metadata][tier]"] = input.tier;
-  } else {
-    params["customer_creation"] = "always";
-  }
+  } else if (!input.customerId) params["customer_creation"] = "always";
+  if (input.customerId) params["customer"] = input.customerId;
+  else if (input.email) params["customer_email"] = input.email;
 
-  if (input.customerId) {
-    params["customer"] = input.customerId;
-  } else if (input.email) {
-    params["customer_email"] = input.email;
-  }
-
-  const session = await stripeRequest<{ id: string; url: string | null }>(
-    "/checkout/sessions",
-    params,
-    "POST",
-  );
+  const session = await stripeRequest<{ id: string; url: string | null }>("/checkout/sessions", params, "POST");
   if (!session.url) throw new Error("Stripe checkout URL missing");
   return { id: session.id, url: session.url };
 }
 
+/** Sube Étudiant a Silver cobrando la diferencia prorrateada sin cambiar la fecha de corte. */
+export async function upgradeStripeSubscriptionToSilver(subscriptionId: string): Promise<void> {
+  const path = `/subscriptions/${encodeURIComponent(subscriptionId)}`;
+  const subscription = await stripeRequest<StripeSubscriptionItemPayload>(path, undefined, "GET");
+  const itemId = subscription.items?.data?.[0]?.id;
+  const silverPrice = process.env["STRIPE_PRICE_SILVER"]?.trim();
+  if (!itemId || !silverPrice) throw new Error("Silver upgrade unavailable");
+  await stripeRequest(path, {
+    "items[0][id]": itemId,
+    "items[0][price]": silverPrice,
+    "metadata[tier]": "silver",
+    proration_behavior: "always_invoice",
+    payment_behavior: "error_if_incomplete",
+  });
+}
+
 export async function cancelStripeSubscriptionAtPeriodEnd(subscriptionId: string): Promise<void> {
-  await stripeRequest(
-    `/subscriptions/${encodeURIComponent(subscriptionId)}`,
-    { cancel_at_period_end: "true" },
-    "POST",
-  );
+  await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, { cancel_at_period_end: "true" }, "POST");
 }
 
 export async function cancelStripeSubscriptionImmediately(subscriptionId: string): Promise<void> {
