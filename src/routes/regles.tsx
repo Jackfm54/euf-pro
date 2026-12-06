@@ -45,7 +45,7 @@ function ReglesPage() {
         {[
           { k: "Duración", v: REGLES.duree },
           { k: "Extensión", v: `${REGLES.mots} ${t("palabras")}` },
-          { k: "Errores máximos", v: `${REGLES.erreursMax} (1 / 30 palabras)` },
+          { k: "Errores máximos", v: t("{count} (1 / 30 palabras)", { count: REGLES.erreursMax }) },
           { k: "Umbral", v: "Cote C en los 3 criterios" },
         ].map((i) => (
           <Card key={t(i.k)} className="shadow-soft">
