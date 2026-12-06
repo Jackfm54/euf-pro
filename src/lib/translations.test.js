@@ -22,4 +22,9 @@ describe("requested language choices", () => {
     const source = "Extrait littéraire officiel non traduit.";
     expect(translate("ar", source)).toBe(source);
   });
+  test("translates the maximum-errors rule in all three languages", () => {
+    expect(translate("es", "{count} (1 / 30 palabras)", { count: 30 })).toBe("30 (1 / 30 palabras)");
+    expect(translate("fr", "{count} (1 / 30 palabras)", { count: 30 })).toBe("30 (1 / 30 mots)");
+    expect(translate("ar", "{count} (1 / 30 palabras)", { count: 30 })).toBe("30 (1 / 30 كلمة)");
+  });
 });

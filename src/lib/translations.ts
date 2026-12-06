@@ -391,6 +391,11 @@ export const translations: Record<string, Record<Language, string>> = {
     "fr": "Nombre maximal de fautes",
     "ar": "الحد الأقصى للأخطاء"
   },
+  "{count} (1 / 30 palabras)": {
+    "es": "{count} (1 / 30 palabras)",
+    "fr": "{count} (1 / 30 mots)",
+    "ar": "{count} (1 / 30 كلمة)"
+  },
   "Umbral": {
     "es": "Umbral",
     "fr": "Seuil",
