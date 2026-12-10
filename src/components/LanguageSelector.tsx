@@ -2,7 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { useLanguage } from "@/components/LanguageProvider";
 import { isLanguage, LANGUAGES } from "@/lib/translations";
 
-const LANGUAGE_CODES = { fr: "FR", es: "ESP", ar: "ARB" } as const;
+const LANGUAGE_CODES = { fr: "FR", en: "ENG", es: "ESP", ar: "ARB" } as const;
 
 export function LanguageSelector() {
   const { language, direction, setLanguage, t } = useLanguage();
