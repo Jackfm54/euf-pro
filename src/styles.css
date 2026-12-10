@@ -69,7 +69,7 @@
   --card-foreground: oklch(0.2 0.07 262);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.07 262);
-  --primary: oklch(0.45 0.21 262);
+  --primary: oklch(0.4 0.17 263);
   --primary-glow: oklch(0.62 0.19 245);
   --primary-foreground: oklch(0.99 0.008 250);
   --secondary: oklch(0.93 0.04 252);
@@ -99,7 +99,7 @@
   --sidebar-border: oklch(0.86 0.04 255);
   --sidebar-ring: oklch(0.55 0.2 255);
 
-  --hero-surface: oklch(0.28 0.105 262);
+  --hero-surface: oklch(0.25 0.075 263);
   --hero-foreground: oklch(0.99 0.003 250);
   --hero-muted: oklch(0.86 0.025 250);
   --hero-line: oklch(0.99 0.003 250 / 0.14);
@@ -114,6 +114,11 @@
   --hero-grid: oklch(0.9 0.035 245 / 0.045);
   --hero-edge: oklch(0.56 0.15 250 / 0.35);
   --shadow-header: 0 4px 20px -8px oklch(0.3 0.09 262 / 0.18);
+  --mission-track: oklch(0.99 0.003 250 / 0.13);
+  --mission-surface: oklch(0.3 0.075 263);
+  --mission-glow: 0 0 0 10px oklch(0.84 0.17 85 / 0.045), 0 18px 45px oklch(0.1 0.04 263 / 0.3);
+  --mission-ring: conic-gradient(from -30deg, var(--accent) 0deg 216deg, var(--mission-track) 216deg 360deg);
+  --gradient-study-card: linear-gradient(145deg, var(--card), var(--background));
 }
 
 @layer base {
@@ -210,17 +215,28 @@
   position: relative;
   border-radius: 6px;
   padding: 1.25rem;
-  background: var(--card);
-  color: var(--card-foreground);
-  box-shadow: 8px 8px 0 var(--hero-line), var(--shadow-lift);
-  transform: rotate(-2deg);
+  background: var(--hero-line);
+  color: var(--hero-foreground);
+  border: 1px solid var(--hero-line);
+  box-shadow: var(--shadow-soft);
   transition: transform 250ms ease;
 }
-.manuscript:hover { transform: rotate(0deg) translateY(-3px); }
+.manuscript:hover { transform: translateY(-3px); }
+.manuscript > div { border-color: var(--hero-line); color: var(--hero-muted); }
+.mission-visual { position: relative; display: grid; place-items: center; width: 180px; aspect-ratio: 1; margin: 0 auto 1rem; }
+.mission-core > span.text-6xl { font-size: 3rem; }
+.study-hero > div:last-child { margin-top: 1rem; padding-top: 1rem; }
+.preparation-focus .manuscript { padding: .75rem 1rem; }
+.preparation-focus .manuscript > div { display: none; }
+.mission-orbit { position: absolute; inset: 0; border-radius: 50%; background: var(--mission-ring); box-shadow: var(--mission-glow); animation: mission-turn 28s linear infinite; }
+.mission-core { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: calc(100% - 18px); height: calc(100% - 18px); border-radius: 50%; background: var(--mission-surface); border: 9px solid var(--hero-surface); }
+.mission-marker { position: absolute; inset-inline-end: -6px; top: 36px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 8px; background: var(--accent); color: var(--accent-foreground); box-shadow: var(--shadow-gold); transform: rotate(8deg); }
+.mission-label { position: absolute; inset-inline-start: -12px; bottom: 32px; border: 1px solid var(--hero-line); border-radius: 6px; padding: 8px 12px; background: var(--hero-surface); color: var(--hero-muted); font-size: 12px; }
+@keyframes mission-turn { to { transform: rotate(360deg); } }
 .focus-tab { height: 2.5rem; padding-inline: .5rem; font-size: .75rem; border-radius: 6px; }
 .focus-detail { min-height: 5rem; }
 .focus-content { animation: focus-in 280ms ease both; }
-.criterion-card { border-top: 3px solid var(--primary); transition: transform 220ms ease, box-shadow 220ms ease; }
+.criterion-card { border-top: 3px solid var(--primary); background: var(--gradient-study-card); transition: transform 220ms ease, box-shadow 220ms ease; }
 .criterion-symbol { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 8px; background: var(--secondary); color: var(--primary); }
 .criterion-card:nth-child(2) .criterion-symbol { background: var(--accent); color: var(--accent-foreground); }
 .criterion-card:nth-child(3) .criterion-symbol { background: color-mix(in oklch, var(--success) 12%, var(--card)); color: var(--success); }
@@ -228,7 +244,7 @@
 .app-main { animation: focus-in 350ms ease both; }
 .app-navigation a { min-width: 0; text-align: center; overflow-wrap: anywhere; }
 .app-navigation a[aria-current="page"] { background: var(--secondary); border-radius: 8px; }
-@media (max-width: 639px) { .app-header .brand-subtitle { display: none; } .study-hero { padding: 1.25rem; } .hero-layout { gap: 1.25rem; } }
+@media (max-width: 639px) { .app-header .brand-subtitle { display: none; } .study-hero { padding: 1.25rem; } .study-hero h2 { font-size: 1.25rem; } .study-hero .hero-eyebrow { margin-bottom: .75rem; } .hero-layout { gap: .75rem; } .mission-visual { width: 125px; margin-bottom: .5rem; } .mission-core > span.text-6xl { font-size: 2rem; } .mission-core > svg, .mission-core > span:last-child, .mission-label { display: none; } .mission-marker { width: 36px; height: 36px; top: 12px; } .preparation-focus { padding-top: .75rem; } .preparation-focus .manuscript, .focus-detail > p:last-child { display: none; } .focus-detail { min-height: 0; } .focus-detail > p:first-child { font-size: .875rem; } }
 .criterion-card:nth-child(2) { border-top-color: var(--accent); }
 .criterion-card:nth-child(3) { border-top-color: var(--success); }
 .criterion-card:hover, .criterion-card:focus-within { transform: translateY(-5px); box-shadow: var(--shadow-lift); }
@@ -236,15 +252,16 @@
 @media (min-width: 640px) {
   .study-hero { padding: 2.5rem; }
   .hero-brand { font-size: 5rem; }
-  .focus-detail { min-height: 7.5rem; }
+  .focus-detail { min-height: 5rem; }
 }
 @media (min-width: 1024px) {
-  .study-hero { padding: 3rem; }
+  .study-hero { padding: 2rem 3rem; }
   .hero-layout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 4rem; align-items: center; }
   .preparation-focus { padding-top: 0; border-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .focus-content, .app-main { animation: none; }
+  .mission-orbit { animation: none; }
   .manuscript, .criterion-card { transition: none; transform: none; }
   .manuscript:hover, .criterion-card:hover, .criterion-card:focus-within { transform: none; }
 }
