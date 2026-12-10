@@ -81,7 +81,7 @@ export const professorInputSchema = z.object({
   images: z.array(z.string().max(20_000_000).regex(/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/)).min(1).max(8),
   enonce: z.string().max(5000),
   extraits: z.string().max(20000),
-  langue: z.enum(["es", "fr", "ar"]),
+  langue: z.enum(["es", "fr", "ar", "en"]),
 });
 export type ProfessorInput = z.infer<typeof professorInputSchema>;
 

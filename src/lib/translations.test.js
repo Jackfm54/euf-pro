@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { isLanguage, LANGUAGES, translate } from "./translations";
+import { isLanguage, LANGUAGES, translate, translations } from "./translations";
+import { english } from "./translations-en";
 
 describe("requested language choices", () => {
   test("offers French", () => {
@@ -14,8 +15,16 @@ describe("requested language choices", () => {
     expect(LANGUAGES.find((item) => item.value === "ar")?.label).toBe("العربية");
     expect(isLanguage("ar")).toBe(true);
   });
+  test("offers English with every interface text translated", () => {
+    expect(LANGUAGES.find((item) => item.value === "en")?.label).toBe("English");
+    expect(isLanguage("en")).toBe(true);
+    expect(translate("en", "Planes")).toBe("Plans");
+    expect(translate("en", "{count} (1 / 30 palabras)", { count: 30 })).toBe("30 (1 / 30 words)");
+    const missing = Object.keys(translations).filter((key) => !english[key]);
+    expect(missing).toEqual([]);
+  });
   test("rejects unsupported stored preferences", () => {
-    expect(isLanguage("en")).toBe(false);
+    expect(isLanguage("de")).toBe(false);
     expect(isLanguage(null)).toBe(false);
   });
   test("preserves uncatalogued French source material", () => {

@@ -1,14 +1,17 @@
-export type Language = "es" | "fr" | "ar";
+import { english } from "./translations-en";
+
+export type Language = "es" | "fr" | "ar" | "en";
 export const LANGUAGE_STORAGE_KEY = "euf-interface-language";
 export const LANGUAGES: { value: Language; label: string }[] = [
   { value: "fr", label: "Français" },
+  { value: "en", label: "English" },
   { value: "es", label: "Español" },
   { value: "ar", label: "العربية" },
 ];
 export function isLanguage(value: unknown): value is Language {
-  return value === "es" || value === "fr" || value === "ar";
+  return value === "es" || value === "fr" || value === "ar" || value === "en";
 }
-export const translations: Record<string, Record<Language, string>> = {
+export const translations: Record<string, Record<Exclude<Language, "en">, string>> = {
   "Documento legal disponible en francés.": { es: "Documento legal disponible en francés.", fr: "Document juridique rédigé en français.", ar: "هذه الوثيقة القانونية متوفرة باللغة الفرنسية." },
   "Herramienta independiente, no afiliada al Ministerio. Las notas de la IA son estimaciones.": { es: "Herramienta independiente, no afiliada al Ministerio. Las notas de la IA son estimaciones.", fr: "Outil indépendant, non affilié au Ministère. Les notes de l'IA sont des estimations.", ar: "أداة مستقلة غير تابعة للوزارة. درجات الذكاء الاصطناعي تقديرية." },
   "Privacidad": { es: "Privacidad", fr: "Confidentialité", ar: "الخصوصية" },
@@ -1003,6 +1006,6 @@ export const translations: Record<string, Record<Language, string>> = {
   }
 };
 export function translate(language: Language, text: string, values: Record<string, string | number> = {}) {
-  const result = translations[text]?.[language] ?? text;
+  const result = (language === "en" ? english[text] : translations[text]?.[language]) ?? text;
   return result.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
 }

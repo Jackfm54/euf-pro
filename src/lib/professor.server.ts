@@ -47,7 +47,7 @@ ORIENTATION SEULEMENT : ne donne JAMAIS la forme correcte d'une faute, une phras
 
 export async function guideWithProfessor(input: ProfessorInput, apiKey: string) {
   const model = createEvaluationModel(apiKey).model;
-  const language = { es: "espagnol", fr: "français", ar: "arabe" }[input.langue];
+  const language = { es: "espagnol", fr: "français", ar: "arabe", en: "anglais" }[input.langue];
   let streamError: unknown = null;
   const result = streamText({
     onError: ({ error }) => { streamError = error; },

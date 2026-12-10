@@ -64,7 +64,7 @@ const correctionImageSchema = correctionSchema.extend({
 
 export type CorrectionImage = z.infer<typeof correctionImageSchema>;
 
-const LANGUES: Record<string, string> = { es: "espagnol", fr: "français", ar: "arabe" };
+const LANGUES: Record<string, string> = { es: "espagnol", fr: "français", ar: "arabe", en: "anglais" };
 
 const INSTRUCTIONS = `Tu es correcteur officiel de l'Épreuve uniforme de français (ÉUF) du Québec. Tu appliques la grille officielle de correction de la dissertation critique, avec rigueur et bienveillance, selon les qualités réelles du texte, sans indulgence ni sévérité excessive.
 
@@ -107,7 +107,7 @@ const LANGUE_NOTE = (langue: string) =>
 
 export const corrigerRedaction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ texte: z.string().max(20000), enonce: z.string().max(5000), extraits: z.string().max(20000), langue: z.enum(["es","fr","ar"]) }).parse(input))
+  .inputValidator((input) => z.object({ texte: z.string().max(20000), enonce: z.string().max(5000), extraits: z.string().max(20000), langue: z.enum(["es","fr","ar","en"]) }).parse(input))
   .handler(async ({ data, context }): Promise<{ correction: Correction | null; erreur: string | null; message?: string | null; evaluationId?: string }> => {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
@@ -167,7 +167,7 @@ export const corrigerRedaction = createServerFn({ method: "POST" })
 
 export const corrigerRedactionImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ images: z.array(z.string().max(20000000)).min(1).max(8), enonce: z.string().max(5000), extraits: z.string().max(20000), langue: z.enum(["es","fr","ar"]) }).parse(input))
+  .inputValidator((input) => z.object({ images: z.array(z.string().max(20000000)).min(1).max(8), enonce: z.string().max(5000), extraits: z.string().max(20000), langue: z.enum(["es","fr","ar","en"]) }).parse(input))
   .handler(async ({ data, context }): Promise<{ correction: CorrectionImage | null; erreur: string | null; message?: string | null; evaluationId?: string }> => {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
