@@ -56,14 +56,14 @@ function Index() {
 
   return (
     <AppShell>
-      <section className="overflow-hidden rounded-3xl bg-hero p-6 text-primary-foreground shadow-lift sm:p-12">
+      <section className="hero-orbs overflow-hidden rounded-3xl bg-hero p-6 text-primary-foreground shadow-lift sm:p-12">
         <Badge className="border-0 bg-accent-gradient text-accent-foreground">
           Épreuve uniforme de français · DEC
         </Badge>
-        <h1 className="mt-4 max-w-2xl text-2xl font-bold leading-tight sm:text-5xl">{t("Prepara tu dissertation critique con las reglas oficiales")}</h1>
+        <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-tight text-gradient-light sm:text-5xl">{t("Prepara tu dissertation critique con las reglas oficiales")}</h1>
         <p className="mt-4 max-w-2xl text-sm opacity-90 sm:text-base">{t("900 palabras, 4 h 30, tres criterios que debes aprobar con cote C (60 %). Escribe con cronómetro, autoevalúate con la grille de correction y sigue tu progreso ensayo tras ensayo.")}</p>
         <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
-          <Button asChild size="lg" variant="secondary">
+          <Button asChild size="lg" className="bg-accent-gradient text-accent-foreground shadow-gold">
             <Link to="/redaction" search={{ sujet: undefined }}>
               <PenLine />{t("Empezar una redacción")}</Link>
           </Button>
@@ -71,19 +71,19 @@ function Index() {
             asChild
             size="lg"
             variant="outline"
-            className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            className="border-primary-foreground/50 bg-primary-foreground/10 text-primary-foreground hover:border-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
           >
             <Link to="/sujets">{t("Ver los sujets")}</Link>
           </Button>
         </div>
         <div className="mt-6 grid gap-2 text-sm sm:mt-8 sm:flex sm:flex-wrap sm:gap-6">
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1.5 backdrop-blur">
             <Clock className="h-4 w-4" /> {REGLES.duree} {t("de examen")}
           </span>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1.5 backdrop-blur">
             <Target className="h-4 w-4" /> {t("máx.")} {REGLES.erreursMax} {t("errores de lengua")}
           </span>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1.5 backdrop-blur">
             <CalendarDays className="h-4 w-4" /> {t("próxima épreuve en {count} días", { count: jours })} (
             {new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })})
           </span>
