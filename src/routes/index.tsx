@@ -1,7 +1,9 @@
+import { PreparationFocus } from "@/components/PreparationFocus";
+import { ArrowUpRight } from "lucide-react";
 import { translate } from "@/lib/translations";
 import { useLanguage } from "@/components/LanguageProvider";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, Clock, PenLine, Target, TrendingUp } from "lucide-react";
+import { BookOpenText, CalendarDays, Clock, PenLine, Target, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,37 +58,24 @@ function Index() {
 
   return (
     <AppShell>
-      <section className="hero-orbs overflow-hidden rounded-3xl bg-hero p-6 text-primary-foreground shadow-lift sm:p-12">
-        <Badge className="border-0 bg-accent-gradient text-accent-foreground">
-          Épreuve uniforme de français · DEC
-        </Badge>
-        <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-tight text-gradient-light sm:text-5xl">{t("Prepara tu dissertation critique con las reglas oficiales")}</h1>
-        <p className="mt-4 max-w-2xl text-sm opacity-90 sm:text-base">{t("900 palabras, 4 h 30, tres criterios que debes aprobar con cote C (60 %). Escribe con cronómetro, autoevalúate con la grille de correction y sigue tu progreso ensayo tras ensayo.")}</p>
-        <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
-          <Button asChild size="lg" className="bg-accent-gradient text-accent-foreground shadow-gold">
-            <Link to="/redaction" search={{ sujet: undefined }}>
-              <PenLine />{t("Empezar una redacción")}</Link>
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="border-primary-foreground/50 bg-primary-foreground/10 text-primary-foreground hover:border-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
-          >
-            <Link to="/sujets">{t("Ver los sujets")}</Link>
-          </Button>
+      <section className="study-hero">
+        <div className="hero-layout">
+          <div className="min-w-0">
+            <p className="hero-eyebrow mb-4 flex items-center gap-2 text-xs font-medium uppercase"><span className="h-1.5 w-5 bg-accent" />Épreuve uniforme de français · DEC</p>
+            <h1 className="hero-brand font-extrabold">ÉUF <span>pro.</span></h1>
+            <h2 className="mt-5 max-w-xl text-2xl font-bold leading-tight sm:text-3xl">{t("Prepara tu dissertation critique con las reglas oficiales")}</h2>
+            <p className="mt-4 hidden max-w-xl text-sm leading-relaxed text-hero-muted sm:block">{t("900 palabras, 4 h 30, tres criterios que debes aprobar con cote C (60 %). Escribe con cronómetro, autoevalúate con la grille de correction y sigue tu progreso ensayo tras ensayo.")}</p>
+            <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+              <Button asChild size="lg" variant="premium" className="h-auto min-h-11 whitespace-normal px-5"><Link to="/redaction" search={{ sujet: undefined }}><PenLine />{t("Empezar una redacción")}<ArrowUpRight /></Link></Button>
+              <Button asChild size="lg" variant="outline" className="h-auto min-h-11 whitespace-normal rounded-md border-hero-line bg-transparent px-5 text-hero-foreground hover:bg-hero-line hover:text-hero-foreground"><Link to="/sujets">{t("Ver los sujets")}</Link></Button>
+            </div>
+          </div>
+          <PreparationFocus />
         </div>
-        <div className="mt-6 grid gap-2 text-sm sm:mt-8 sm:flex sm:flex-wrap sm:gap-6">
-          <span className="flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1.5 backdrop-blur">
-            <Clock className="h-4 w-4" /> {REGLES.duree} {t("de examen")}
-          </span>
-          <span className="flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1.5 backdrop-blur">
-            <Target className="h-4 w-4" /> {t("máx.")} {REGLES.erreursMax} {t("errores de lengua")}
-          </span>
-          <span className="flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1.5 backdrop-blur">
-            <CalendarDays className="h-4 w-4" /> {t("próxima épreuve en {count} días", { count: jours })} (
-            {new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })})
-          </span>
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-hero-line pt-5 text-xs text-hero-muted sm:text-sm">
+          <span className="hero-stat flex items-center gap-2"><Clock className="size-4 text-accent" />{REGLES.duree} {t("de examen")}</span>
+          <span className="hero-stat flex items-center gap-2"><Target className="size-4 text-accent" />{t("máx.")} {REGLES.erreursMax} {t("errores de lengua")}</span>
+          <span className="hero-stat hidden items-center gap-2 sm:flex"><CalendarDays className="size-4 text-accent" />{t("próxima épreuve en {count} días", { count: jours })} · {new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}</span>
         </div>
       </section>
 
@@ -94,9 +83,9 @@ function Index() {
         {CRITERES.map((c) => {
           const m = moyenne(c.id);
           return (
-            <Card key={c.id} className="shadow-soft">
+            <Card key={c.id} className="criterion-card shadow-soft">
               <CardHeader>
-                <CardDescription>{t(c.numero)}</CardDescription>
+                <div className="flex items-center justify-between gap-3"><CardDescription>{t(c.numero)}</CardDescription><span className="criterion-symbol">{c.id === "argumentation" ? <Target className="size-5" /> : c.id === "structure" ? <BookOpenText className="size-5" /> : <PenLine className="size-5" />}</span></div>
                 <CardTitle className="text-lg">{t(c.titre)}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
